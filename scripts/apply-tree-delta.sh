@@ -117,4 +117,18 @@ EOF
     fi
 fi
 
+# The BCM4775x SPI/SSI bridge is a separate driver directory. Integrate it
+# without turning it on; the board config selects it with the GNSS node.
+MISC=$KERNEL_SRC/drivers/misc
+if [ -f "$DELTA/drivers/misc/bcm4775x/Kconfig" ]; then
+    say "wiring the Broadcom GNSS SPI bridge"
+    entry='source "drivers/misc/bcm4775x/Kconfig"'
+    if ! grep -Fxq "$entry" "$MISC/Kconfig"; then
+        printf '\n%s\n' "$entry" >> "$MISC/Kconfig"
+    fi
+    if ! grep -Fq '$(CONFIG_BCM4775X_GNSS)' "$MISC/Makefile"; then
+        printf 'obj-$(CONFIG_BCM4775X_GNSS)\t+= bcm4775x/\n' >> "$MISC/Makefile"
+    fi
+fi
+
 say "done"

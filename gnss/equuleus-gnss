@@ -1,0 +1,87 @@
+#!/bin/sh
+# equuleus-gnss: offline GNSS capture for the Xiaomi Mi 8 Pro.
+set -eu
+UNIT=equuleus-gnss-offline
+STATE=/var/lib/equuleus-gnss
+
+usage() {
+    cat <<'EOF'
+usage: equuleus-gnss start [MINUTES]   start an offline capture (default 10, max 60)
+       equuleus-gnss stop             stop the running capture
+       equuleus-gnss status           show whether it is running
+       equuleus-gnss report           print the last aggregate result (no positions)
+       equuleus-gnss check            per-band PASS/FAIL from the last result
+       equuleus-gnss logs             follow the system journal of the capture
+EOF
+}
+
+case ${1:-} in
+start)
+    minutes=${2:-10}
+    case $minutes in ''|*[!0-9]*) usage >&2; exit 2;; esac
+    [ "$minutes" -ge 1 ] && [ "$minutes" -le 60 ] || { echo 'minutes must be 1..60' >&2; exit 2; }
+    [ "$(id -u)" = 0 ] || { echo 'must run as root' >&2; exit 1; }
+    systemctl reset-failed "$UNIT" 2>/dev/null || true
+    systemd-run --unit="$UNIT" --collect --property=Type=oneshot \
+        --property=TimeoutStartSec="$((minutes * 60 + 360))s" \
+        --property=KillMode=control-group --property=SendSIGKILL=yes \
+        /bin/bash /usr/local/lib/equuleus-gnss/run.sh "$minutes"
+    echo "started: $minutes minute(s). You can disconnect USB; run 'equuleus-gnss report' after reconnecting."
+    ;;
+stop)
+    [ "$(id -u)" = 0 ] || { echo 'must run as root' >&2; exit 1; }
+    systemctl stop "$UNIT" 2>/dev/null || true
+    echo 'stopped'
+    ;;
+status)
+    if systemctl is-active --quiet "$UNIT"; then echo 'running'; else echo 'not running'; fi
+    [ -r "$STATE/last.status" ] && cat "$STATE/last.status"
+    ;;
+report)
+    if [ -r "$STATE/last.json" ]; then cat "$STATE/last.json"; else echo 'no result yet' >&2; fi
+    [ -r "$STATE/last.status" ] && cat "$STATE/last.status"
+    ;;
+check)
+    if [ ! -r "$STATE/last.json" ]; then echo 'no result yet' >&2; exit 2; fi
+    python3 - "$STATE/last.json" <<'PY'
+import json, sys
+
+with open(sys.argv[1], encoding='utf-8') as f:
+    r = json.load(f)
+need = [
+    ('fix', None, None),
+    ('GPS', 'L1', None), ('GPS', 'L5', None),
+    ('Galileo', 'E1', None), ('Galileo', 'E5a', None),
+    ('QZSS', 'L1', None), ('QZSS', 'L5', None),
+    ('GLONASS', 'L1', None), ('BeiDou', 'B1', None),
+]
+have = {}
+for e in r.get('gsv', []):
+    if e.get('band') and e.get('peak_satellites_with_cn0', 0) > 0:
+        key = (e['system'], e['band'])
+        have[key] = max(have.get(key, 0), e.get('max_cn0_db_hz') or 0)
+missing = []
+for system, band, _ in need[1:]:
+    key = (system, band)
+    if key in have:
+        print(f'{system} {band:4s} PASS  max C/N0 {have[key]} dB-Hz')
+    else:
+        print(f'{system} {band:4s} FAIL  no explicit signal with C/N0')
+        missing.append(f'{system} {band}')
+fixes = r.get('satellite_fix_reports', 0)
+print(f"position     {'PASS' if fixes else 'FAIL'}  {fixes} fix report(s)")
+if not fixes:
+    missing.insert(0, 'position')
+print('---')
+print('RESULT:', 'ALL PASS' if not missing else 'missing ' + ', '.join(missing))
+sys.exit(0 if not missing else 1)
+PY
+    ;;
+logs)
+    exec journalctl -u "$UNIT" -n 80 -f
+    ;;
+*)
+    usage >&2
+    exit 2
+    ;;
+esac

@@ -792,6 +792,97 @@
 	status = "okay";
 };
 
+/* QUPv3 SE4 is the SPI bus for the separate Broadcom GNSS receiver. */
+&spi4 {
+	status = "okay";
+
+	gnss@0 {
+		compatible = "brcm,bcm47755-gnss";
+		reg = <0>;
+		spi-max-frequency = <12000000>;
+		spi-cpol;
+		spi-cpha;
+		interrupts-extended = <&tlmm 129 IRQ_TYPE_LEVEL_HIGH>;
+		host-req-gpios = <&tlmm 129 GPIO_ACTIVE_HIGH>;
+		mcu-resp-gpios = <&tlmm 132 GPIO_ACTIVE_HIGH>;
+		mcu-req-gpios = <&tlmm 143 GPIO_ACTIVE_HIGH>;
+		nstandby-gpios = <&tlmm 133 GPIO_ACTIVE_HIGH>;
+		vdd-supply = <&gnss_vdd>;
+		pinctrl-names = "default", "refclk-on", "refclk-off";
+		pinctrl-0 = <&gnss_control &gnss_refclk_off>;
+		pinctrl-1 = <&gnss_control &gnss_refclk_on>;
+		pinctrl-2 = <&gnss_control &gnss_refclk_off>;
+		status = "disabled";
+	};
+};
+
+/ {
+	/* GPIO19 enables the GNSS supply group; the rail voltage is not known. */
+	gnss_vdd: regulator-gnss {
+		compatible = "regulator-fixed";
+		regulator-name = "gnss-vdd";
+		pinctrl-names = "default";
+		pinctrl-0 = <&gnss_power_off>;
+		gpio = <&pm8998_gpios 19 GPIO_ACTIVE_HIGH>;
+		enable-active-high;
+		status = "disabled";
+	};
+};
+
+&pm8998_gpios {
+	gnss_power_off: gnss-power-off-state {
+		pins = "gpio19";
+		function = "normal";
+		power-source = <1>;
+		output-low;
+		input-disable;
+	};
+
+	gnss_refclk_on: gnss-refclk-on-state {
+		pins = "gpio16";
+		function = "func1";
+		power-source = <0>;
+		bias-disable;
+		output-low;
+		input-disable;
+	};
+
+	gnss_refclk_off: gnss-refclk-off-state {
+		pins = "gpio16";
+		function = "normal";
+		power-source = <0>;
+		bias-disable;
+		input-enable;
+		output-disable;
+	};
+};
+
+&tlmm {
+	gnss_control: gnss-control-state {
+		host-req {
+			pins = "gpio129";
+			function = "gpio";
+			drive-strength = <2>;
+			input-enable;
+		};
+
+		mcu-resp {
+			pins = "gpio132";
+			function = "gpio";
+			drive-strength = <2>;
+			bias-disable;
+			input-enable;
+		};
+
+		standby-and-wake {
+			pins = "gpio133", "gpio143";
+			function = "gpio";
+			drive-strength = <2>;
+			output-low;
+		};
+	};
+};
+
 /*
  * i2c5 drives the TAS2557 speaker amplifier and its dmas property references
  * gpi_dma0, which sdm845.dtsi leaves disabled. Without this the I2C controller
