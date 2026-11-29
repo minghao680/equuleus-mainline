@@ -40,7 +40,7 @@ otherwise. Logs, measurements and failure modes are in
 | Touchscreen | Not enabled | Node exists; regulators untested |
 | Display panel | Not usable on this unit | DSI PLL never locks and the AMOLED is broken |
 | Rear camera | Not working | IMX363 probe times out on the CCI bus; investigation ongoing |
-| GNSS | In progress, not merged | Independent Broadcom BCM47755 path on branch `bcm47755-gnss` |
+| GNSS | Working on a branch, not merged | Real position fixes and GPS/GLONASS/QZSS L1 verified; L5, Galileo and BeiDou still to be observed. [Bring-up notes](https://github.com/minghao680/equuleus-mainline/blob/bcm47755-gnss/docs/GNSS.md) |
 
 ## Install a release
 

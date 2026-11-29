@@ -37,7 +37,7 @@ CI 用原版 Linux `v7.1-rc1` 内核树、`dts/` 里的板级设备树、
 | 触摸屏 | 未启用 | 节点存在，供电未验证 |
 | 显示面板 | 本机不可用 | DSI PLL 无法锁定，且 AMOLED 已损坏 |
 | 后置主摄 | 不可用 | IMX363 在 CCI 总线上探测超时，仍在排查 |
-| GNSS | 进行中，未合并 | 独立 Broadcom BCM47755 方案位于 `bcm47755-gnss` 分支 |
+| GNSS | 分支可用，未合并 | 已实现真实定位，GPS/GLONASS/QZSS L1 已确认；L5、Galileo 与北斗待观测。[调试记录](https://github.com/minghao680/equuleus-mainline/blob/bcm47755-gnss/docs/GNSS.md) |
 
 ## 安装 release
 
