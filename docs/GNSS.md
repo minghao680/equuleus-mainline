@@ -1,6 +1,8 @@
 # Equuleus stock dual-frequency GNSS bring-up
 
-This branch ports the independent Broadcom GNSS receiver, not modem QMI LOC.
+This work ports the independent Broadcom GNSS receiver, not modem QMI LOC.
+It is merged into `main`, but the driver is not selected and the GNSS
+device-tree nodes stay `disabled`, so normal images are unchanged.
 The stock configuration selects the L1/L5 RF paths. Target reception to verify:
 GPS L1/L5, Galileo E1/E5a, QZSS L1/L5, GLONASS L1, and BeiDou B1. A reported
 position or a constellation prefix is not evidence of a frequency; check
