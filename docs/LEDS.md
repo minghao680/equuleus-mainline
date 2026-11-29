@@ -51,6 +51,19 @@ brightness control programs different levels, not that the actual current or
 visible light changes. Do not work around the PMIC's protection or enable the
 other flash outputs on the basis of these tests.
 
+## Verified maximum-brightness breathing (2026-11-29)
+
+The white notification LED was driven at its full 511/511 level with a
+25-step rising and falling pattern, 60 ms per step, repeat `-1`. The output
+was **visibly breathing** on the handset, confirming that the LPG channel,
+the PMIC output and the LED itself all work. A systemd timer cleared the
+trigger and brightness after 15 minutes.
+
+The rear torch not lighting is explained by the hardware: its diffuser is
+part of the camera lens cover, which is missing on this unit. The earlier
+`STATUS1=0x02` reading therefore should not be attributed to the PMIC or the
+emitter without re-testing once the lens cover is fitted.
+
 ## Test scope
 
 A temporary boot image reused the deployed kernel and initramfs; its only DTB

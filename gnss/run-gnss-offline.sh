@@ -44,8 +44,11 @@ fail() {
 }
 
 [[ $EUID == 0 ]] || fail 'must run as root'
-[[ $(cat /proc/sys/kernel/random/boot_id 2>/dev/null) == 6d775142-e1da-4982-a88d-a9b3bf3a9549 ]] ||
-    fail 'this kernel is not the GNSS trial kernel'
+# Require the driver and nodes rather than one trial boot id, so the same
+# runtime works on any kernel built from this tree with GNSS enabled.
+[[ $(readlink -f /sys/bus/spi/devices/spi4.0/driver 2>/dev/null) == */bcm4775x-gnss ]] ||
+    fail 'the BCM4775x GNSS driver is not bound (kernel built without it?)'
+[[ -c /dev/ttyBCM && -c /dev/bbd_control ]] || fail 'GNSS device nodes are missing'
 [[ -x $root/vendor/bin/lhd && -x $root/vendor/bin/glgps ]] || fail 'runtime missing'
 [[ -f $root/system/etc/ld.config.txt && ! -L $root/system/etc/ld.config.txt ]] || fail 'linker config missing'
 [[ $(cat "$ps/pmi8998-charger/online") == 1 ]] || fail 'plug in USB power before starting'

@@ -812,7 +812,7 @@
 		pinctrl-0 = <&gnss_control &gnss_refclk_off>;
 		pinctrl-1 = <&gnss_control &gnss_refclk_on>;
 		pinctrl-2 = <&gnss_control &gnss_refclk_off>;
-		status = "disabled";
+		status = "okay";
 	};
 };
 
@@ -825,7 +825,7 @@
 		pinctrl-0 = <&gnss_power_off>;
 		gpio = <&pm8998_gpios 19 GPIO_ACTIVE_HIGH>;
 		enable-active-high;
-		status = "disabled";
+		status = "okay";
 	};
 };
 

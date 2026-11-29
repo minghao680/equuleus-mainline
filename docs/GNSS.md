@@ -1,8 +1,9 @@
 # Equuleus stock dual-frequency GNSS bring-up
 
 This work ports the independent Broadcom GNSS receiver, not modem QMI LOC.
-It is merged into `main`, but the driver is not selected and the GNSS
-device-tree nodes stay `disabled`, so normal images are unchanged.
+It is merged into `main`. CI images include the driver and the enabled
+device-tree nodes, so the receiver is ready at boot but stays powered off
+until something opens it; normal images are otherwise unchanged.
 The stock configuration selects the L1/L5 RF paths. Target reception to verify:
 GPS L1/L5, Galileo E1/E5a, QZSS L1/L5, GLONASS L1, and BeiDou B1. A reported
 position or a constellation prefix is not evidence of a frequency; check
@@ -213,8 +214,9 @@ opens only the GNSS devices, captures from the private `gpspipe` and writes
 the coordinate-free summary to `/var/lib/equuleus-gnss/last.json` and
 `last.status`. At the end it kills both daemons, forces standby low and
 checks the regulator is disabled with zero users. It can be started while
-USB is attached and then unplugged; the run continues on battery. It is
-restricted to trial kernel `#78`, so it refuses after a normal reboot.
+USB is attached and then unplugged; the run continues on battery. It refuses
+unless the driver is bound and `/dev/ttyBCM` exists, so it also refuses on a
+kernel built without `CONFIG_BCM4775X_GNSS`.
 
 ### 15-minute outdoor capture: first real fix
 
