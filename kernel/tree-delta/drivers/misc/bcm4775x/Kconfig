@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-2.0
+config BCM4775X_GNSS
+	tristate "Broadcom BCM4775x GNSS receiver on SPI (lhd interface)"
+	depends on SPI && GPIOLIB && REGULATOR
+	help
+	  The Broadcom BCM4775x GNSS receiver on SPI, as used in Xiaomi's
+	  Mi 8 Pro and Google's Pixel 7 phones. It exposes the chip's SSI
+	  link as /dev/ttyBCM and the /dev/bbd_* nodes for Broadcom's
+	  location daemons, which load the chip patch and produce positions.
+
+	  To compile this driver as a module, choose M here: the module
+	  will be called bcm4775x-gnss.
+
+config BCM4775X_GNSS_LINK_TEST
+	bool "BCM47755 lab-only link self-test"
+	depends on BCM4775X_GNSS && SYSFS
+	default n
+	help
+	  Add a privileged, one-shot link test on the Xiaomi BCM47755.
+	  The test wakes the MCU, reads two fixed SSI status registers,
+	  and releases the supply again. It does not accept register
+	  addresses or payloads. Disable this in normal images.
